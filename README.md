@@ -1,73 +1,100 @@
 # Gauge
 
-macOS 状态栏 & Windows 系统托盘小工具，实时显示 **Claude Code**、**Antigravity**、**Codex** 和 **Gemini 网页版** 的用量与统计。
+Track **Claude Code**, **Antigravity**, and **Codex** from the macOS menu bar or Windows system tray. See how much of each quota you have used, when it resets, and which models account for your local token usage. An optional Chrome or Edge extension adds **Gemini web** activity.
 
-## 显示内容
+**Gauge has no account or sign-in screen.** If your coding agents are already signed in under the same OS user, Gauge can usually read their usage as soon as it starts. The desktop and extension interfaces are currently in Chinese.
 
-- **状态栏 / 托盘**：`✳ 42%  ✦ 5%  ◎ 0%  ✧ 12次`
-  - `✳` Claude Code、`✦` Antigravity、`◎` Codex、`✧` Gemini 网页版，各自独立着色（≥70% 变橙、≥90% 变红），周额度 ≥75% 时追加 `⚠Wxx%`
-  - 支持 4 种显示模式：已用百分比、剩余百分比、已用 + 重置倒计时、进度条
-  - 可在「启用的服务」中按需开关任意来源
-- **详情面板 / 下拉菜单**：
-  - **Claude Code**：5 小时窗口、每周额度（全部模型 + 按模型细分）、额外用量、本机今日/近 7 天 token 与 API 折算费用统计
-  - **Antigravity**：按模型分组（如 Gemini Models / Claude and GPT models）显示 5 小时窗口与每周额度及重置时间，以及本机今日/近 7 天按模型 token/费用统计
-  - **Codex**：按套餐限额窗口（5 小时 / 每周 / 附加限额 / Credits）显示用量与重置时间，以及本机今日/近 7 天按模型 token/费用统计
-  - **Gemini 网页版**：通过配套浏览器插件统计 `gemini.google.com` 的对话次数、按中英文估算的 Token 与 API 折算费用、按模型分布及限流提示，自动同步到桌面端
-  - 立即刷新、打开用量页（Claude / Codex / Gemini 网页版）、用量提醒（80% / 95% / 重置）、开机自启、退出
+## Getting started
 
-每 5 分钟自动刷新；打开菜单时若数据超过 2 分钟也会刷新。
-遇到接口限流（429）时会按 `retry-after` 自动退避并继续显示旧数据。
+Run the build commands from the repository root. If you already have a built app, open `Gauge.app` on macOS or double-click `Gauge.exe` on Windows.
 
-## 原理
+### macOS
 
-- **Claude Code**：macOS 通过 `/usr/bin/security` 读取钥匙串（`Claude Code-credentials`），Windows 读取 `%USERPROFILE%\.claude\.credentials.json`，调用 `https://api.anthropic.com/api/oauth/usage`；本机统计增量扫描 `~/.claude/projects/**/*.jsonl`。
-- **Antigravity**：后台调用本地 `agy usage --json` 获取账户配额；本机统计增量扫描 `~/.gemini/antigravity-cli/brain/*/.system_generated/logs/transcript.jsonl`。
-- **Codex**：读取 `~/.codex/auth.json` 中的 OAuth token，调用 `https://chatgpt.com/backend-api/wham/usage`；本机统计增量扫描 `~/.codex/sessions/**/*.jsonl`。
-- **Gemini 网页版**：Google 官方未提供 `gemini.google.com` 的配额百分比 API。配套的 Chrome/Edge 插件（`gemini-web-extension/`）在本地监听 `gemini.google.com` 的对话生成请求，估算输入/输出 Token 与识别当前模型，通过本机 `http://127.0.0.1:47321/api/gemini-web/sync` 同步给桌面端，并持久化到 `~/.gauge/gemini-web.jsonl`。
-
-所有凭证与统计数据仅在本机使用，不上传任何第三方服务器。
-
-## 费用估算
-
-按 [Anthropic](https://platform.claude.com/docs/en/about-claude/pricing)、[OpenAI](https://developers.openai.com/api/docs/pricing) 和 [Google](https://ai.google.dev/gemini-api/docs/pricing) 的标准文本 API 价格折算美元（2026-12-23 核对）。费用用于比较使用量，不代表订阅扣款。未计算加速、批处理、工具、音视频或缓存存储费用。
-
-- 每次请求按输入、输出、缓存写入和读取分别计算。长上下文阈值包含缓存输入。Codex 日志仅提供写入总量时按默认 30 分钟写入价计算。
-- 已纳入 Claude Fable / Mythos 5.2、Opus / Sonnet 5.6、GPT-5.6 系列、Gemini Helium 和 3.8 / 3.6 Flash 等。Gemini 3.8 / 3.6 Flash 于 2027-01-01 调价，Gemini 4 于 2027-01-12 调整缓存写入价，以记录的 UTC 时间为准。
-- 金额后的 `+` 表示有未计价记录，Token 仍计入统计。Gemini 网页只显示「快速」「思考」等模式、无法确认型号时记为 `gemini-web`。
-- 桌面端共用 [pricing.json](windows/internal/usage/pricing.json)，单位是美元 / 百万 Token。更新后运行 `node scripts/sync-pricing.js` 同步插件，再运行 `bash tests/pricing.sh` 验证并重新构建。更新插件后在扩展管理页重新加载，并刷新已打开的 Gemini 标签页。
-
-## 构建 & 运行
-
-### macOS 版
+Use macOS 13 or later with the Swift compiler and macOS SDK installed. The build script creates an ad hoc signed app for your Mac.
 
 ```sh
-./build.sh          # swiftc 编译，无需 Xcode 工程
+bash ./build.sh
 open Gauge.app
 ```
 
-### Windows 版（Go 零依赖单文件 `.exe`）
+Look for the usage indicators in the menu bar. Click them to open the details panel. macOS may ask for permission to show notifications or access the Claude Code entry in Keychain.
 
-- 构建后的产物位于 `windows/dist/Gauge.exe`，拷贝到 Windows 双击即可在系统托盘运行（无需安装任何运行环境）：
-  - 左键/右键托盘图标打开原生菜单，双击或点「打开详情面板」可在浏览器查看实时仪表盘（`http://127.0.0.1:47321/`）。
-  - 托盘图标颜色随最高用量自动切换（正常蓝 / ≥70% 橙 / ≥90% 红），支持 Windows 托盘气泡提醒与开机自启（注册表 `HKCU\...\Run`）。
-- 自行构建：
-  - macOS/Linux 交叉编译：`./windows/build.sh`
-  - Windows PowerShell 编译：`.\windows\build.ps1`
+### Windows x64
 
-### Gemini 网页版浏览器插件（Chrome / Edge，可选，默认关闭）
+To build with Go 1.22 or later, run these commands in PowerShell.
 
-1. 打开 `chrome://extensions`（或 `edge://extensions`），开启右上角「开发者模式」。
-2. 点击「加载已解压的扩展程序」，选择本仓库的 `gemini-web-extension/` 目录。
-3. 在 Gauge 的设置 →「启用的服务」中开启 **Gemini 网页版**。
-4. 打开 `https://gemini.google.com/` 正常对话，插件会自动估算 Token 并同步到正在运行的 macOS 或 Windows 桌面端；点击插件图标也可直接查看今日与近 7 天统计。
+```powershell
+.\windows\build.ps1
+.\windows\dist\Gauge.exe
+```
 
-## 注意事项
+To cross-compile the Windows executable from macOS or Linux, run `bash ./windows/build.sh`. Copy `windows/dist/Gauge.exe` to the Windows machine. The single executable includes the price catalog and runs without a separate Go installation.
 
-- token 过期后由各自 CLI 刷新；如果菜单提示「凭证已过期」，打开一次对应的 Claude Code / Codex / Antigravity 即可恢复。
-- 想开机自启：在 macOS 点设置里的「登录时启动」，在 Windows 右键托盘勾选「开机自启动」。
-- **首次打开未签名应用提示**：
-  - **macOS**：直接下载的 `Gauge.app` 使用 ad-hoc 签名，若遇到「无法验证开发者 / 已损坏」提示，在终端执行 `xattr -cr Gauge.app` 后再打开即可。
-  - **Windows**：直接下载的 `Gauge.exe` 若触发 SmartScreen 提示，点「更多信息」→「仍要运行」即可，或自行运行 `.\windows\build.ps1` 从源码编译。
+Click the tray icon to open the menu. Double-click it to open the [local dashboard](http://127.0.0.1:47321/) in your browser. Gauge must be running for this page to load.
+
+## Reading the indicators
+
+Choose a display mode in the menu to see the percentage used, percentage remaining, time until reset alongside usage, or a progress bar.
+
+- **macOS** shows each service separately. In `✳ 42% ⚠W78%`, Claude Code has used 42% of its current window and 78% of its weekly quota. The weekly warning appears at 75%.
+- **Windows** uses a single tray icon. It turns orange at 70% usage and red at 90%. Open the menu for individual services.
+
+## How usage is collected
+
+Claude Code, Antigravity, and Codex are enabled by default. Turn off any services you do not use in the settings panel or tray menu.
+
+| Service | Account usage | Local activity |
+| --- | --- | --- |
+| ✳ Claude Code | Five-hour and weekly limits, per-model limits and extra usage when available. Gauge reads the `Claude Code-credentials` Keychain entry on macOS or checks `%USERPROFILE%\.claude\.credentials.json` first on Windows. | `~/.claude/projects/` |
+| ✦ Antigravity | Five-hour and weekly limits by model group, reported by `agy usage --json`. Gauge needs access to the signed-in `agy` CLI. | `~/.gemini/antigravity-cli/brain/` and `~/.gemini/antigravity/brain/` |
+| ◎ Codex | Plan limits, additional limits and credits when available. Gauge reads the OAuth login in `~/.codex/auth.json`. | `~/.codex/sessions/` and `~/.codex/archived_sessions/` |
+| ✧ Gemini web | The optional extension counts requests and detects rate limits. It cannot show a percentage of your account quota. | `~/.gauge/gemini-web.jsonl` |
+
+Here, `~` means the current user's home directory. On Windows, that is normally `%USERPROFILE%`.
+
+Account limits can reflect activity across devices. Token counts and cost estimates cover **today** and **the last seven days** on this computer. Gauge reads local session logs separately, so you can still see activity when an account quota is unavailable.
+
+Gauge refreshes roughly every five minutes. You can refresh manually, enable launch at login, and receive alerts at 80%, 95%, and quota resets. When a provider rate-limits a request, Gauge waits before retrying and keeps the last successful reading.
+
+### If a signed-in agent shows no quota
+
+- **Claude Code or Codex** — Open the agent under the same OS user, confirm its account session is active, then refresh Gauge. The agent handles expired credentials. An API key alone does not provide the OAuth session used for account quotas.
+- **Custom directories, WSL, or containers** — Gauge looks in the desktop user's standard home directory. Credentials and logs stored only in another environment may be invisible to it.
+- **Antigravity** — Run `agy usage --json` under the same user. If that fails, check the CLI installation and sign-in. The desktop app must also be able to find the executable.
+
+## Optional Gemini web extension
+
+Gemini web tracking is off by default. It uses the browser profile where you use Gemini, independently of your coding agent accounts.
+
+1. Open `chrome://extensions` or `edge://extensions` and enable **Developer mode**.
+2. Choose **Load unpacked** and select the [gemini-web-extension](gemini-web-extension/) directory.
+3. Enable **Gemini web** in Gauge and reload any open [Gemini](https://gemini.google.com/) tabs.
+4. Send a message. Click the extension icon to check the estimated token counts and desktop connection.
+
+The extension estimates tokens from prompt and response text in the browser. It sends event IDs, timestamps, model labels, token counts, rate-limit flags and the source site to Gauge over `127.0.0.1:47321`. These events contain no prompt or response text. Both desktop builds listen on that local address, so run only one copy of Gauge at a time.
+
+Gauge contacts Anthropic and OpenAI directly for account usage and runs the local Antigravity CLI. It has no separate cloud service for collecting your session logs.
+
+## Reading cost estimates
+
+Dollar amounts estimate what the recorded tokens would cost at standard text API rates. Your subscription bill can differ. Gauge excludes speed and batch adjustments, tool fees, audio, video and cache storage.
+
+- Input, output, cache reads and cache writes are priced separately. Cached input counts toward long-context thresholds. When Codex reports only a total for cache writes, Gauge uses the default 30-minute write rate where applicable.
+- A trailing **`+`** means some records have no known price. For example, `$3.42+` means the priced records total $3.42. All recorded tokens still count. If Gemini shows only a mode such as *Fast* or *Thinking*, the extension records `gemini-web` without guessing a model.
+- The catalog includes Claude Fable and Mythos 5.2, Opus and Sonnet 5.6, the GPT-5.6 family, Gemini Helium, and Gemini 3.8 and 3.6 Flash. Gauge uses each event's UTC timestamp for the January 1, 2027 Flash price change and the January 12, 2027 Gemini 4 cache-write change.
+
+The [shared price catalog](windows/internal/usage/pricing.json) uses USD per million tokens. Rates were checked on December 23, 2026 against the pricing pages for [Anthropic](https://platform.claude.com/docs/en/about-claude/pricing), [OpenAI](https://developers.openai.com/api/docs/pricing), and [Google](https://ai.google.dev/gemini-api/docs/pricing).
+
+### Updating prices and running tests
+
+After editing the catalog, regenerate the extension's Gemini prices and run the checks from the repository root. The script uses Node.js and Go, and also runs the Swift pricing tests on macOS.
+
+```sh
+node scripts/sync-pricing.js
+bash tests/pricing.sh
+```
+
+Rebuild the desktop app, reload the extension from the browser's extensions page, and refresh open Gemini tabs.
 
 ## License
 

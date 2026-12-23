@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Build Gauge.app
-        run: ./build.sh
+        run: bash ./build.sh
       - name: Package Gauge-macOS.zip
         run: ditto -c -k --sequesterRsrc --keepParent Gauge.app Gauge-macOS.zip
       - uses: actions/upload-artifact@v4
@@ -34,7 +34,7 @@ jobs:
         working-directory: windows
         run: go test -v ./...
       - name: Build Gauge.exe
-        run: ./windows/build.sh
+        run: bash ./windows/build.sh
       - name: Package Gemini Web extension
         run: zip -r Gauge-Gemini-Extension.zip gemini-web-extension
       - uses: actions/upload-artifact@v4
