@@ -1,0 +1,63 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Gauge.app
+        run: ./build.sh
+      - name: Package Gauge-macOS.zip
+        run: ditto -c -k --sequesterRsrc --keepParent Gauge.app Gauge-macOS.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gauge-macos
+          path: Gauge-macOS.zip
+
+  build-windows:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+      - name: Run tests
+        working-directory: windows
+        run: go test -v ./...
+      - name: Build Gauge.exe
+        run: ./windows/build.sh
+      - name: Package Gemini Web extension
+        run: zip -r Gauge-Gemini-Extension.zip gemini-web-extension
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gauge-windows-and-ext
+          path: |
+            windows/dist/Gauge.exe
+            Gauge-Gemini-Extension.zip
+
+  release:
+    needs: [build-macos, build-windows]
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/v')
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            artifacts/Gauge-macOS.zip
+            artifacts/Gauge.exe
+            artifacts/Gauge-Gemini-Extension.zip

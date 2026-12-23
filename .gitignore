@@ -1,0 +1,12 @@
+# macOS
+.DS_Store
+*.app/
+
+# Windows build outputs
+windows/dist/
+*.exe
+
+# Editor / IDE
+.vscode/
+.idea/
+*.swp

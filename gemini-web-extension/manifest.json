@@ -1,0 +1,41 @@
+{
+  "manifest_version": 3,
+  "name": "Gauge — Gemini Web Usage Sync",
+  "version": "1.1.0",
+  "description": "统计 gemini.google.com 对话次数与估算 Token，并自动同步到 Gauge 桌面托盘 (macOS / Windows)。",
+  "permissions": ["storage", "alarms"],
+  "host_permissions": [
+    "https://gemini.google.com/*",
+    "http://127.0.0.1:47321/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://gemini.google.com/*"],
+      "js": ["page-hook.js"],
+      "world": "MAIN",
+      "run_at": "document_start"
+    },
+    {
+      "matches": ["https://gemini.google.com/*"],
+      "js": ["models.js", "content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Gemini Web 用量统计",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}
